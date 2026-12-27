@@ -32,12 +32,15 @@ jobs:
       - name: Generate Files and Build
         run: |
           set -euo pipefail
+
           rm -rf hachi
           mkdir -p hachi/src/main/java/com/example/hachi/network
           mkdir -p hachi/src/main/java/com/example/hachi/client
           mkdir -p hachi/src/main/resources/META-INF
           mkdir -p hachi/src/main/resources/assets/hachi/lang
+
           cd hachi
+
           cat > settings.gradle <<'EOF'
           pluginManagement {
               repositories {
@@ -45,23 +48,30 @@ jobs:
                   maven { url = 'https://maven.minecraftforge.net/' }
               }
           }
+
           rootProject.name = 'hachi'
           EOF
+
           cat > gradle.properties <<'EOF'
           org.gradle.jvmargs=-Xmx3G -Dfile.encoding=UTF-8
           org.gradle.daemon=false
           EOF
+
           cat > build.gradle <<'EOF'
           plugins {
               id 'eclipse'
               id 'idea'
               id 'net.minecraftforge.gradle' version '[6.0,6.2)'
           }
+
           version = '1.0.0'
           group = 'com.example.hachi'
+
           java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
           minecraft {
               mappings channel: 'official', version: '1.20.1'
+
               runs {
                   client {
                       workingDirectory project.file('run')
@@ -81,28 +91,34 @@ jobs:
                   }
               }
           }
+
           dependencies {
               minecraft "net.minecraftforge:forge:1.20.1-47.3.0"
           }
+
           tasks.withType(ProcessResources).configureEach {
               duplicatesStrategy = DuplicatesStrategy.INCLUDE
           }
           EOF
+
           cat > src/main/resources/META-INF/mods.toml <<'EOF'
           modLoader="javafml"
           loaderVersion="[47,)"
           license="MIT"
+
           [[mods]]
           modId="hachi"
           version="1.0.0"
           displayName="Hachi - 『捌』"
           description='''『捌』『解』『领域展开·伏魔御厨子』。'''
+
           [[dependencies.hachi]]
               modId="forge"
               mandatory=true
               versionRange="[47,)"
               ordering="NONE"
               side="BOTH"
+
           [[dependencies.hachi]]
               modId="minecraft"
               mandatory=true
@@ -110,6 +126,7 @@ jobs:
               ordering="NONE"
               side="BOTH"
           EOF
+
           cat > src/main/resources/pack.mcmeta <<'EOF'
           {
             "pack": {
@@ -118,6 +135,7 @@ jobs:
             }
           }
           EOF
+
           cat > src/main/resources/assets/hachi/lang/zh_cn.json <<'EOF'
           {
             "key.categories.hachi": "『捌』斩击",
@@ -126,6 +144,7 @@ jobs:
             "key.hachi.domain": "『领域展开』伏魔御厨子"
           }
           EOF
+
           cat > src/main/resources/assets/hachi/lang/en_us.json <<'EOF'
           {
             "key.categories.hachi": "Hachi Slash",
@@ -134,20 +153,26 @@ jobs:
             "key.hachi.domain": "Domain Expansion: Malevolent Shrine"
           }
           EOF
+
           cat > src/main/java/com/example/hachi/HachiMod.java <<'EOF'
           package com.example.hachi;
+
           import com.example.hachi.network.HachiNetwork;
           import net.minecraftforge.common.MinecraftForge;
           import net.minecraftforge.event.TickEvent;
           import net.minecraftforge.eventbus.api.SubscribeEvent;
           import net.minecraftforge.fml.common.Mod;
+
           @Mod(HachiMod.MODID)
           public class HachiMod {
+
               public static final String MODID = "hachi";
+
               public HachiMod() {
                   HachiNetwork.init();
                   MinecraftForge.EVENT_BUS.register(this);
               }
+
               @SubscribeEvent
               public void onServerTick(TickEvent.ServerTickEvent event) {
                   if (event.phase == TickEvent.Phase.END) {
@@ -157,16 +182,16 @@ jobs:
               }
           }
           EOF
+
           cat > src/main/java/com/example/hachi/HachiSlash.java <<'EOF'
           package com.example.hachi;
+
           import com.example.hachi.network.EffectPacket;
           import com.example.hachi.network.HachiNetwork;
           import net.minecraft.core.BlockPos;
           import net.minecraft.server.MinecraftServer;
           import net.minecraft.server.level.ServerLevel;
           import net.minecraft.server.level.ServerPlayer;
-          import net.minecraft.sounds.SoundEvents;
-          import net.minecraft.sounds.SoundSource;
           import net.minecraft.world.damagesource.DamageSource;
           import net.minecraft.world.entity.Entity;
           import net.minecraft.world.entity.LivingEntity;
@@ -180,11 +205,14 @@ jobs:
           import net.minecraft.world.phys.BlockHitResult;
           import net.minecraft.world.phys.HitResult;
           import net.minecraft.world.phys.Vec3;
+
           import java.util.ArrayList;
           import java.util.List;
           import java.util.Optional;
           import java.util.concurrent.ThreadLocalRandom;
+
           public final class HachiSlash {
+
               public static final double LENGTH = 10.0;
               public static final double WIDTH = 5.0;
               public static final double HEIGHT = 3.0;
@@ -194,6 +222,7 @@ jobs:
               public static final double KAI_REACH = 24.0;
               public static final double SAFE_RADIUS = 2.5;
               public static final double DEFLECT_RANGE = 6.0;
+
               private HachiSlash() {
           }public static void hachiShort(ServerPlayer player) {
                   List<Entity> targets = hachiTargets(player);
@@ -202,11 +231,13 @@ jobs:
                   }
                   strikeHachi(player, pick(targets), 0.0F);
               }
+
               public static void hachiCharged(ServerPlayer player, float charge) {
                   for (Entity entity : hachiTargets(player)) {
                       strikeHachi(player, entity, charge);
                   }
               }
+
               private static void strikeHachi(ServerPlayer player, Entity entity, float charge) {
                   if (!(entity instanceof LivingEntity living)) {
                       return;
@@ -219,38 +250,42 @@ jobs:
                   if (living instanceof Mob mob && living.isAlive()) {
                       mob.setTarget(player);
                   }
-                  ServerLevel level = player.serverLevel();
-                  level.playSound(null, living.getX(), living.getY(), living.getZ(),
-                          SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.6F, 0.55F);
-                  level.playSound(null, living.getX(), living.getY(), living.getZ(),
-                          SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.9F, 1.3F);
-                  send(level, entity, EffectPacket.STYLE_HACHI);
+                  send(player.serverLevel(), entity, EffectPacket.STYLE_HACHI);
               }
+
               public static void kaiBurst(ServerPlayer player) {
                   fireKai(player);
               }
+
               public static void kaiShot(ServerPlayer player) {
                   fireKai(player);
               }
+
               private static void fireKai(ServerPlayer player) {
                   ServerLevel level = player.serverLevel();
                   Vec3 start = player.getEyePosition();
                   Vec3 dir = player.getLookAngle();
                   Vec3 end = start.add(dir.scale(KAI_REACH));
+
                   EntityHit entityHit = rayTraceEntity(player, start, end);
                   BlockHitResult blockHit = level.clip(new ClipContext(start, end,
                           ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+
                   double entityDist = entityHit == null ? Double.MAX_VALUE : entityHit.distance();
                   double blockDist = blockHit.getType() == HitResult.Type.MISS
                           ? Double.MAX_VALUE : blockHit.getLocation().distanceTo(start);
+
                   boolean hitEntity = entityHit != null && entityDist <= blockDist;
+
                   Vec3 stopPoint = end;
                   if (hitEntity) {
                       stopPoint = entityHit.point();
                   } else if (blockDist < Double.MAX_VALUE) {
                       stopPoint = blockHit.getLocation();
                   }
+
                   List<EffectPacket.Entry> effects = new ArrayList<>();
+
                   if (hitEntity) {
                       Entity target = entityHit.entity();
                       effects.add(EffectPacket.Entry.of(target));
@@ -262,14 +297,16 @@ jobs:
                           }
                       }
                   }
+
                   breakLine(level, start, dir, player.position(), stopPoint);
+
                   effects.add(EffectPacket.Entry.ofPoint(stopPoint));
-                  level.playSound(null, stopPoint.x, stopPoint.y, stopPoint.z,
-                          SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.0F, 2.0F);
                   send(level, start, effects, EffectPacket.STYLE_KAI);
               }
+
               private record EntityHit(Entity entity, Vec3 point, double distance) {
               }
+
               private static EntityHit rayTraceEntity(ServerPlayer player, Vec3 start, Vec3 end) {
                   AABB box = new AABB(start, end).inflate(1.0);
                   List<Entity> list = player.serverLevel().getEntities(player, box, e -> {
@@ -283,9 +320,11 @@ jobs:
                               && living.isAttackable()
                               && (HIT_PLAYERS || !(living instanceof Player));
                   });
+
                   Entity bestEntity = null;
                   Vec3 bestPoint = null;
                   double bestDist = Double.MAX_VALUE;
+
                   for (Entity entity : list) {
                       Optional<Vec3> hit = entity.getBoundingBox().inflate(0.35).clip(start, end);
                       if (hit.isEmpty()) {
@@ -298,9 +337,11 @@ jobs:
                           bestPoint = hit.get();
                       }
                   }
+
                   return bestEntity == null ? null
                           : new EntityHit(bestEntity, bestPoint, Math.sqrt(bestDist));
               }
+
               public static void kaiDeflect(MinecraftServer server) {
                   if (server == null) {
                       return;
@@ -308,7 +349,8 @@ jobs:
                   for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                       ServerLevel level = player.serverLevel();
                       AABB box = player.getBoundingBox().inflate(DEFLECT_RANGE);
-                      List<Entity> projectiles = level.getEntities(player, box, e -> e instanceof Projectile);
+                      List<Entity> projectiles = level.getEntities(player, box,
+                              e -> e instanceof Projectile);
                       List<EffectPacket.Entry> effects = null;
                       for (Entity entity : projectiles) {
                           Projectile projectile = (Projectile) entity;
@@ -319,7 +361,8 @@ jobs:
                           if (velocity.lengthSqr() < 1.0E-4) {
                               continue;
                           }
-                          Vec3 toPlayer = player.getBoundingBox().getCenter().subtract(projectile.position());
+                          Vec3 toPlayer = player.getBoundingBox().getCenter()
+                                  .subtract(projectile.position());
                           if (toPlayer.lengthSqr() < 1.0E-4) {
                               continue;
                           }
@@ -333,12 +376,9 @@ jobs:
                           entity.discard();
                       }
                       if (effects != null) {
-                          level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                                  SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.4F, 2.2F);
                           send(level, player.position(), effects, EffectPacket.STYLE_KAI);
                       }
-                  }
-          }public static void domainTick(LivingEntity living, long now) {
+                  }public static void domainTick(LivingEntity living, long now) {
                   if (living instanceof Player) {
                       return;
                   }
@@ -349,6 +389,7 @@ jobs:
                       applyDamage(living, FIXED_DAMAGE);
                   }
               }
+
               private static AABB frontBox(ServerPlayer player) {
                   Vec3 forward = Vec3.directionFromRotation(0.0F, player.getYRot()).normalize();
                   Vec3 side = new Vec3(-forward.z, 0.0, forward.x);
@@ -358,12 +399,16 @@ jobs:
                   Vec3 b = start.add(side.scale(-WIDTH / 2.0));
                   Vec3 c = end.add(side.scale(WIDTH / 2.0));
                   Vec3 d = end.add(side.scale(-WIDTH / 2.0));
+
                   double minX = Math.min(Math.min(a.x, b.x), Math.min(c.x, d.x));
                   double maxX = Math.max(Math.max(a.x, b.x), Math.max(c.x, d.x));
                   double minZ = Math.min(Math.min(a.z, b.z), Math.min(c.z, d.z));
                   double maxZ = Math.max(Math.max(a.z, b.z), Math.max(c.z, d.z));
-                  return new AABB(minX, player.getY() - 0.5, minZ, maxX, player.getY() + HEIGHT, maxZ);
+
+                  return new AABB(minX, player.getY() - 0.5, minZ,
+                          maxX, player.getY() + HEIGHT, maxZ);
               }
+
               private static List<Entity> hachiTargets(ServerPlayer player) {
                   return player.serverLevel().getEntities(player, frontBox(player), e ->
                           e != player
@@ -372,9 +417,11 @@ jobs:
                                   && living.isAttackable()
                                   && (HIT_PLAYERS || !(living instanceof Player)));
               }
+
               private static Entity pick(List<Entity> list) {
                   return list.get(ThreadLocalRandom.current().nextInt(list.size()));
               }
+
               private static void applyDamage(LivingEntity living, float amount) {
                   DamageSource source = living.damageSources().magic();
                   if (living.isInvulnerableTo(source)) {
@@ -393,6 +440,7 @@ jobs:
                       }
                   }
               }
+
               private static void breakLine(ServerLevel level, Vec3 start, Vec3 dir,
                                             Vec3 protect, Vec3 stop) {
                   double maxLength = start.distanceTo(stop);
@@ -410,11 +458,13 @@ jobs:
                       level.destroyBlock(pos, false);
                   }
               }
+
               private static void send(ServerLevel level, Entity entity, int style) {
                   List<EffectPacket.Entry> effects = new ArrayList<>(1);
                   effects.add(EffectPacket.Entry.of(entity));
                   send(level, entity.position(), effects, style);
               }
+
               private static void send(ServerLevel level, Vec3 center,
                                        List<EffectPacket.Entry> effects, int style) {
                   if (effects.isEmpty()) {
@@ -428,8 +478,10 @@ jobs:
               }
           }
           EOF
+
           cat > src/main/java/com/example/hachi/HachiDomain.java <<'EOF'
           package com.example.hachi;
+
           import com.example.hachi.network.DomainPacket;
           import com.example.hachi.network.EffectPacket;
           import com.example.hachi.network.HachiNetwork;
@@ -437,8 +489,6 @@ jobs:
           import net.minecraft.server.MinecraftServer;
           import net.minecraft.server.level.ServerLevel;
           import net.minecraft.server.level.ServerPlayer;
-          import net.minecraft.sounds.SoundEvents;
-          import net.minecraft.sounds.SoundSource;
           import net.minecraft.world.entity.Entity;
           import net.minecraft.world.entity.LivingEntity;
           import net.minecraft.world.entity.item.ItemEntity;
@@ -446,6 +496,7 @@ jobs:
           import net.minecraft.world.level.block.state.BlockState;
           import net.minecraft.world.phys.AABB;
           import net.minecraft.world.phys.Vec3;
+
           import java.util.ArrayList;
           import java.util.HashMap;
           import java.util.Iterator;
@@ -453,19 +504,25 @@ jobs:
           import java.util.Map;
           import java.util.UUID;
           import java.util.concurrent.ThreadLocalRandom;
+
           public final class HachiDomain {
+
               public static final double RADIUS = 20.0;
               public static final double SAFE_RADIUS = 2.5;
               public static final int DURATION = 200;
               public static final int COOLDOWN = 600;
+
               private static final Map<UUID, Active> ACTIVE = new HashMap<>();
               private static final Map<UUID, Long> COOLDOWN_UNTIL = new HashMap<>();
+
               public record Active(ServerLevel level, Vec3 center, long endTime) {
               }
+
               private HachiDomain() {
           }public static boolean tryActivate(ServerPlayer player) {
                   long now = player.serverLevel().getGameTime();
                   UUID id = player.getUUID();
+
                   Long until = COOLDOWN_UNTIL.get(id);
                   if (until != null && now < until) {
                       return false;
@@ -473,24 +530,20 @@ jobs:
                   if (ACTIVE.containsKey(id)) {
                       return false;
                   }
+
                   ServerLevel level = player.serverLevel();
                   Vec3 center = player.position();
                   ACTIVE.put(id, new Active(level, center, now + DURATION));
                   COOLDOWN_UNTIL.put(id, now + DURATION + COOLDOWN);
-                  Vec3 look = Vec3.directionFromRotation(0.0F, player.getYRot()).normalize();
-                  Vec3 shrinePos = center.add(look.scale(-4.0));
-                  float shrineYaw = player.getYRot();
+
                   MinecraftServer server = level.getServer();
                   for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
                       HachiNetwork.sendTo(viewer,
-                              new DomainPacket(true, center, now + DURATION, shrinePos, shrineYaw));
+                              new DomainPacket(true, center, now + DURATION));
                   }
-                  level.playSound(null, center.x, center.y, center.z,
-                          SoundEvents.WITHER_AMBIENT, SoundSource.HOSTILE, 2.0F, 0.55F);
-                  level.playSound(null, center.x, center.y, center.z,
-                          SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 1.5F, 0.7F);
                   return true;
               }
+
               public static void tick(MinecraftServer server) {
                   if (server == null || ACTIVE.isEmpty()) {
                       return;
@@ -503,25 +556,29 @@ jobs:
                           it.remove();
                           for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
                               HachiNetwork.sendTo(viewer,
-                                      new DomainPacket(false, domain.center(), 0L, Vec3.ZERO, 0.0F));
+                                      new DomainPacket(false, domain.center(), 0L));
                           }
                           continue;
                       }
                       tickDomain(domain, now);
                   }
               }
+
               private static void tickDomain(Active domain, long now) {
                   ServerLevel level = domain.level();
                   Vec3 center = domain.center();
                   AABB box = new AABB(center, center).inflate(RADIUS);
+
                   List<EffectPacket.Entry> kai = new ArrayList<>();
                   List<EffectPacket.Entry> hachi = new ArrayList<>();
+
                   for (Entity entity : level.getEntities((Entity) null, box, e -> e.isAlive())) {
                       if (entity instanceof ServerPlayer) {
                           continue;
                       }
                       kai.add(EffectPacket.Entry.of(entity));
                       hachi.add(EffectPacket.Entry.of(entity));
+
                       if (entity instanceof Projectile || entity instanceof ItemEntity) {
                           if (now % 2 == 0) {
                               entity.discard();
@@ -530,17 +587,21 @@ jobs:
                           HachiSlash.domainTick(living, now);
                       }
                   }
+
                   ThreadLocalRandom rnd = ThreadLocalRandom.current();
                   for (int i = 0; i < 10; i++) {
                       Vec3 point = randomPoint(center, rnd);
                       (rnd.nextBoolean() ? kai : hachi).add(EffectPacket.Entry.ofPoint(point));
                   }
+
                   if (now % 2 == 0) {
                       breakBlocks(level, center, rnd);
                   }
+
                   HachiNetwork.sendToAll(level, new EffectPacket(kai, EffectPacket.STYLE_KAI));
                   HachiNetwork.sendToAll(level, new EffectPacket(hachi, EffectPacket.STYLE_HACHI));
               }
+
               private static Vec3 randomPoint(Vec3 center, ThreadLocalRandom rnd) {
                   double r = RADIUS * Math.cbrt(rnd.nextDouble());
                   double theta = rnd.nextDouble() * Math.PI * 2.0;
@@ -550,7 +611,9 @@ jobs:
                           r * Math.cos(phi),
                           r * Math.sin(phi) * Math.sin(theta));
               }
-              private static void breakBlocks(ServerLevel level, Vec3 center, ThreadLocalRandom rnd) {
+
+              private static void breakBlocks(ServerLevel level, Vec3 center,
+                                              ThreadLocalRandom rnd) {
                   int broken = 0;
                   int attempts = 0;
                   while (broken < 30 && attempts < 300) {
@@ -569,8 +632,11 @@ jobs:
                   }
               }
           }
-          EOFcat > src/main/java/com/example/hachi/network/HachiNetwork.java <<'EOF'
+          EOF
+
+          cat > src/main/java/com/example/hachi/network/HachiNetwork.java <<'EOF'
           package com.example.hachi.network;
+
           import com.example.hachi.HachiMod;
           import net.minecraft.resources.ResourceLocation;
           import net.minecraft.server.level.ServerLevel;
@@ -578,15 +644,20 @@ jobs:
           import net.minecraftforge.network.NetworkRegistry;
           import net.minecraftforge.network.PacketDistributor;
           import net.minecraftforge.network.simple.SimpleChannel;
+
           public final class HachiNetwork {
+
               private static final String VERSION = "1";
+
               public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
                       new ResourceLocation(HachiMod.MODID, "main"),
                       () -> VERSION,
                       VERSION::equals,
                       VERSION::equals);
+
               private HachiNetwork() {
               }
+
               public static void init() {
                   int id = 0;
                   CHANNEL.registerMessage(id++, SlashPacket.class,
@@ -596,9 +667,11 @@ jobs:
                   CHANNEL.registerMessage(id++, DomainPacket.class,
                           DomainPacket::encode, DomainPacket::decode, DomainPacket::handle);
               }
+
               public static void sendTo(ServerPlayer player, Object message) {
                   CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
               }
+
               public static void sendToAll(ServerLevel level, Object message) {
                   for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
                       CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
@@ -608,23 +681,30 @@ jobs:
           EOF
           cat > src/main/java/com/example/hachi/network/SlashPacket.java <<'EOF'
           package com.example.hachi.network;
+
           import com.example.hachi.HachiSlash;
           import net.minecraft.network.FriendlyByteBuf;
           import net.minecraft.server.level.ServerPlayer;
           import net.minecraftforge.network.NetworkEvent;
+
           import java.util.function.Supplier;
+
           public record SlashPacket(int type, float charge) {
+
               public static final int HACHI_SHORT = 0;
               public static final int HACHI_CHARGED = 1;
               public static final int KAI_BURST = 2;
               public static final int KAI_SHOT = 3;
+
               public static void encode(SlashPacket msg, FriendlyByteBuf buf) {
                   buf.writeVarInt(msg.type);
                   buf.writeFloat(msg.charge);
               }
+
               public static SlashPacket decode(FriendlyByteBuf buf) {
                   return new SlashPacket(buf.readVarInt(), buf.readFloat());
               }
+
               public static void handle(SlashPacket msg, Supplier<NetworkEvent.Context> ctx) {
                   NetworkEvent.Context context = ctx.get();
                   context.enqueueWork(() -> {
@@ -645,8 +725,10 @@ jobs:
               }
           }
           EOF
+
           cat > src/main/java/com/example/hachi/network/EffectPacket.java <<'EOF'
           package com.example.hachi.network;
+
           import com.example.hachi.client.SlashEffect;
           import com.example.hachi.client.SlashEffects;
           import net.minecraft.network.FriendlyByteBuf;
@@ -655,22 +737,30 @@ jobs:
           import net.minecraftforge.api.distmarker.Dist;
           import net.minecraftforge.fml.DistExecutor;
           import net.minecraftforge.network.NetworkEvent;
+
           import java.util.ArrayList;
           import java.util.List;
           import java.util.function.Supplier;
+
           public record EffectPacket(List<Entry> entries, int style) {
+
               public static final int STYLE_HACHI = 0;
               public static final int STYLE_KAI = 1;
-              public record Entry(int id, double x, double y, double z, float width, float height) {
+
+              public record Entry(int id, double x, double y, double z,
+                                  float width, float height) {
+
                   public static Entry of(Entity entity) {
                       return new Entry(entity.getId(),
                               entity.getX(), entity.getY(), entity.getZ(),
                               entity.getBbWidth(), entity.getBbHeight());
                   }
+
                   public static Entry ofPoint(Vec3 point) {
                       return new Entry(-1, point.x, point.y, point.z, 0.8F, 0.8F);
                   }
               }
+
               public static void encode(EffectPacket msg, FriendlyByteBuf buf) {
                   buf.writeVarInt(msg.style);
                   buf.writeVarInt(msg.entries.size());
@@ -683,6 +773,7 @@ jobs:
                       buf.writeFloat(e.height);
                   }
               }
+
               public static EffectPacket decode(FriendlyByteBuf buf) {
                   int style = buf.readVarInt();
                   int n = buf.readVarInt();
@@ -694,6 +785,7 @@ jobs:
                   }
                   return new EffectPacket(list, style);
               }
+
               public static void handle(EffectPacket msg, Supplier<NetworkEvent.Context> ctx) {
                   NetworkEvent.Context context = ctx.get();
                   context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
@@ -707,8 +799,11 @@ jobs:
                   context.setPacketHandled(true);
               }
           }
-          EOFcat > src/main/java/com/example/hachi/network/DomainPacket.java <<'EOF'
+          EOF
+
+          cat > src/main/java/com/example/hachi/network/DomainPacket.java <<'EOF'
           package com.example.hachi.network;
+
           import com.example.hachi.HachiDomain;
           import com.example.hachi.client.ClientDomain;
           import net.minecraft.network.FriendlyByteBuf;
@@ -717,27 +812,25 @@ jobs:
           import net.minecraftforge.api.distmarker.Dist;
           import net.minecraftforge.fml.DistExecutor;
           import net.minecraftforge.network.NetworkEvent;
+
           import java.util.function.Supplier;
-          public record DomainPacket(boolean active, Vec3 center, long endTime,
-                                     Vec3 shrinePos, float shrineYaw) {
+
+          public record DomainPacket(boolean active, Vec3 center, long endTime) {
+
               public static void encode(DomainPacket msg, FriendlyByteBuf buf) {
                   buf.writeBoolean(msg.active);
                   buf.writeDouble(msg.center.x);
                   buf.writeDouble(msg.center.y);
                   buf.writeDouble(msg.center.z);
                   buf.writeLong(msg.endTime);
-                  buf.writeDouble(msg.shrinePos.x);
-                  buf.writeDouble(msg.shrinePos.y);
-                  buf.writeDouble(msg.shrinePos.z);
-                  buf.writeFloat(msg.shrineYaw);
               }
+
               public static DomainPacket decode(FriendlyByteBuf buf) {
                   return new DomainPacket(buf.readBoolean(),
                           new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()),
-                          buf.readLong(),
-                          new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()),
-                          buf.readFloat());
+                          buf.readLong());
               }
+
               public static void handle(DomainPacket msg, Supplier<NetworkEvent.Context> ctx) {
                   NetworkEvent.Context context = ctx.get();
                   context.enqueueWork(() -> {
@@ -749,25 +842,32 @@ jobs:
                       }
                       DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                               () -> () -> ClientDomain.set(new ClientDomain.State(
-                                      msg.active, msg.center, msg.endTime, msg.shrinePos, msg.shrineYaw)));
+                                      msg.active, msg.center, msg.endTime)));
                   });
                   context.setPacketHandled(true);
               }
           }
           EOF
+
           cat > src/main/java/com/example/hachi/client/HachiKeys.java <<'EOF'
           package com.example.hachi.client;
+
           import com.mojang.blaze3d.platform.InputConstants;
           import net.minecraft.client.KeyMapping;
           import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
           import org.lwjgl.glfw.GLFW;
+
           public final class HachiKeys {
+
               public static final String CATEGORY = "key.categories.hachi";
+
               public static KeyMapping HACHI;
               public static KeyMapping KAI;
               public static KeyMapping DOMAIN;
+
               private HachiKeys() {
               }
+
               public static void register(RegisterKeyMappingsEvent event) {
                   HACHI = new KeyMapping("key.hachi.hachi",
                           InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
@@ -781,8 +881,9 @@ jobs:
               }
           }
           EOF
-          cat > src/main/java/com/example/hachi/client/HachiClient.java <<'EOF'
+          }cat > src/main/java/com/example/hachi/client/HachiClient.java <<'EOF'
           package com.example.hachi.client;
+
           import com.example.hachi.HachiMod;
           import com.example.hachi.network.DomainPacket;
           import com.example.hachi.network.HachiNetwork;
@@ -791,43 +892,84 @@ jobs:
           import net.minecraft.world.phys.Vec3;
           import net.minecraftforge.api.distmarker.Dist;
           import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+          import net.minecraftforge.client.event.ViewportEvent;
           import net.minecraftforge.event.TickEvent;
           import net.minecraftforge.eventbus.api.SubscribeEvent;
           import net.minecraftforge.fml.common.Mod;
           import net.minecraftforge.network.PacketDistributor;
+
           public final class HachiClient {
+
               private static final long LONG_PRESS_MS = 350L;
               private static final long KAI_SHOT_INTERVAL_MS = 90L;
               private static final long KAI_MAX_HOLD_MS = 5000L;
+              private static final float SHAKE_AMPLITUDE = 0.09F;
+              private static final int SHAKE_TICKS = 4;
+              private static final long SHAKE_COOLDOWN_MS = 120L;
+
               private static long hachiDown = -1L;
               private static long kaiDown = -1L;
               private static long kaiNextShot = 0L;
+              private static int shakeTicks = 0;
+              private static long lastShakeMs = 0L;
+
               private HachiClient() {
               }
+
+              public static void triggerShake() {
+                  long now = System.currentTimeMillis();
+                  if (now - lastShakeMs < SHAKE_COOLDOWN_MS) {
+                      return;
+                  }
+                  lastShakeMs = now;
+                  shakeTicks = SHAKE_TICKS;
+              }
+
               @Mod.EventBusSubscriber(modid = HachiMod.MODID, value = Dist.CLIENT,
                       bus = Mod.EventBusSubscriber.Bus.MOD)
               public static final class ModBus {
+
                   @SubscribeEvent
                   public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
                       HachiKeys.register(event);
                   }
               }
+
               @Mod.EventBusSubscriber(modid = HachiMod.MODID, value = Dist.CLIENT)
               public static final class ForgeBus {
+
+                  @SubscribeEvent
+                  public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+                      if (shakeTicks <= 0) {
+                          return;
+                      }
+                      float power = SHAKE_AMPLITUDE * (shakeTicks / (float) SHAKE_TICKS);
+                      event.setRoll(event.getRoll() + (float) (Math.random() - 0.5) * power);
+                      event.setYaw(event.getYaw() + (float) (Math.random() - 0.5) * power * 0.5F);
+                      event.setPitch(event.getPitch() + (float) (Math.random() - 0.5) * power * 0.5F);
+                  }
+
                   @SubscribeEvent
                   public static void onClientTick(TickEvent.ClientTickEvent event) {
                       if (event.phase != TickEvent.Phase.END) {
                           return;
                       }
+                      if (shakeTicks > 0) {
+                          shakeTicks--;
+                      }
+
                       Minecraft mc = Minecraft.getInstance();
                       if (mc.player == null || mc.level == null || mc.screen != null) {
                           return;
                       }
+
                       long now = System.currentTimeMillis();
+
                       while (HachiKeys.DOMAIN != null && HachiKeys.DOMAIN.consumeClick()) {
                           HachiNetwork.CHANNEL.send(PacketDistributor.SERVER.noArg(),
-                                  new DomainPacket(true, Vec3.ZERO, 0L, Vec3.ZERO, 0.0F));
+                                  new DomainPacket(true, Vec3.ZERO, 0L));
                       }
+
                       if (HachiKeys.HACHI != null) {
                           if (HachiKeys.HACHI.isDown()) {
                               if (hachiDown < 0L) {
@@ -846,6 +988,7 @@ jobs:
                               hachiDown = -1L;
                           }
                       }
+
                       if (HachiKeys.KAI != null) {
                           if (HachiKeys.KAI.isDown()) {
                               if (kaiDown < 0L) {
@@ -853,7 +996,8 @@ jobs:
                                   kaiNextShot = now + LONG_PRESS_MS;
                               }
                               long held = now - kaiDown;
-                              if (held >= LONG_PRESS_MS && held <= KAI_MAX_HOLD_MS && now >= kaiNextShot) {
+                              if (held >= LONG_PRESS_MS && held <= KAI_MAX_HOLD_MS
+                                      && now >= kaiNextShot) {
                                   kaiNextShot = now + KAI_SHOT_INTERVAL_MS;
                                   HachiNetwork.CHANNEL.send(PacketDistributor.SERVER.noArg(),
                                           new SlashPacket(SlashPacket.KAI_SHOT, 0.0F));
@@ -873,17 +1017,24 @@ jobs:
           EOF
           cat > src/main/java/com/example/hachi/client/SlashEffect.java <<'EOF'
           package com.example.hachi.client;
+
           import net.minecraft.world.phys.Vec3;
+
           import java.util.ArrayList;
           import java.util.List;
           import java.util.concurrent.ThreadLocalRandom;
+
           public final class SlashEffect {
+
               public static final int LIFETIME_TICKS = 3;
+
               public record Raw(int entityId, double x, double y, double z,
                                 float width, float height, int style) {
               }
+
               public record Line(Vec3 from, Vec3 to, int style, float widthScale) {
               }
+
               private final int entityId;
               private final double baseX;
               private final double baseY;
@@ -891,6 +1042,7 @@ jobs:
               private final long expireAt;
               private final int style;
               private final List<Line> lines;
+
               private SlashEffect(int entityId, double baseX, double baseY, double baseZ,
                                   long expireAt, int style, List<Line> lines) {
                   this.entityId = entityId;
@@ -901,36 +1053,47 @@ jobs:
                   this.style = style;
                   this.lines = lines;
               }
+
               public int entityId() {
                   return entityId;
               }
+
               public double baseX() {
                   return baseX;
               }
+
               public double baseY() {
                   return baseY;
               }
+
               public double baseZ() {
                   return baseZ;
               }
+
               public long expireAt() {
                   return expireAt;
               }
+
               public int style() {
                   return style;
               }
+
               public List<Line> lines() {
                   return lines;
               }
+
               public static SlashEffect create(Raw raw, long now) {
                   ThreadLocalRandom rnd = ThreadLocalRandom.current();
+
                   double bw = Math.max(0.25, raw.width());
                   double bh = Math.max(0.30, raw.height());
                   double size = Math.max(bw, bh);
+
                   List<Line> lines = new ArrayList<>(2);
                   Vec3 center = new Vec3(0.0, bh * 0.5, 0.0);
                   double len = Math.max(1.2, size * (1.6 + rnd.nextDouble() * 0.8));
                   double half = len * 0.5;
+
                   if (!rnd.nextBoolean()) {
                       Vec3 dir = randomDirection(rnd);
                       lines.add(new Line(
@@ -944,18 +1107,23 @@ jobs:
                           n = new Vec3(0.0, 0.0, 1.0);
                       }
                       n = n.normalize();
-                      Vec3 ref = Math.abs(n.y) > 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+
+                      Vec3 ref = Math.abs(n.y) > 0.9
+                              ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
                       Vec3 u = n.cross(ref);
                       if (u.lengthSqr() < 1.0E-6) {
                           u = new Vec3(1.0, 0.0, 0.0);
                       }
                       u = u.normalize();
                       Vec3 v = n.cross(u).normalize();
+
                       double baseAngle = rnd.nextDouble() * Math.PI * 2.0;
                       double a0 = rnd.nextBoolean() ? baseAngle : baseAngle + Math.PI / 4.0;
                       double a1 = a0 + Math.PI / 2.0;
+
                       Vec3 d0 = u.scale(Math.cos(a0)).add(v.scale(Math.sin(a0))).normalize();
                       Vec3 d1 = u.scale(Math.cos(a1)).add(v.scale(Math.sin(a1))).normalize();
+
                       lines.add(new Line(
                               center.add(d0.scale(half)),
                               center.add(d0.scale(-half)),
@@ -965,9 +1133,11 @@ jobs:
                               center.add(d1.scale(-half)),
                               raw.style(), 1.0F));
                   }
+
                   return new SlashEffect(raw.entityId(), raw.x(), raw.y(), raw.z(),
                           now + LIFETIME_TICKS, raw.style(), lines);
               }
+
               private static Vec3 randomDirection(ThreadLocalRandom rnd) {
                   double theta = rnd.nextDouble() * Math.PI * 2.0;
                   double u = rnd.nextDouble() * 2.0 - 1.0;
@@ -979,16 +1149,23 @@ jobs:
               }
           }
           EOF
+
           cat > src/main/java/com/example/hachi/client/SlashEffects.java <<'EOF'
           package com.example.hachi.client;
+
           import net.minecraft.client.Minecraft;
           import net.minecraft.client.multiplayer.ClientLevel;
+
           import java.util.ArrayList;
           import java.util.List;
+
           public final class SlashEffects {
+
               private static final List<SlashEffect> EFFECTS = new ArrayList<>();
+
               private SlashEffects() {
               }
+
               public static void add(List<SlashEffect.Raw> raws) {
                   ClientLevel level = Minecraft.getInstance().level;
                   if (level == null) {
@@ -997,35 +1174,49 @@ jobs:
                   long now = level.getGameTime();
                   for (SlashEffect.Raw raw : raws) {
                       EFFECTS.add(SlashEffect.create(raw, now));
+                      if (raw.entityId() >= 0) {
+                          HachiClient.triggerShake();
+                      }
                   }
               }
+
               public static List<SlashEffect> get() {
                   return EFFECTS;
               }
+
               public static void clear() {
                   EFFECTS.clear();
               }
           }
           EOF
+
           cat > src/main/java/com/example/hachi/client/ClientDomain.java <<'EOF'
           package com.example.hachi.client;
+
           import net.minecraft.world.phys.Vec3;
+
           public final class ClientDomain {
-              public record State(boolean active, Vec3 center, long endTime,
-                                  Vec3 shrinePos, float shrineYaw) {
+
+              public record State(boolean active, Vec3 center, long endTime) {
               }
-              private static State STATE = new State(false, Vec3.ZERO, 0L, Vec3.ZERO, 0.0F);
+
+              private static State STATE = new State(false, Vec3.ZERO, 0L);
+
               private ClientDomain() {
               }
+
               public static void set(State state) {
                   STATE = state;
               }
+
               public static State get() {
                   return STATE;
               }
           }
-          EOFcat > src/main/java/com/example/hachi/client/SlashRenderer.java <<'EOF'
+          EOF
+          cat > src/main/java/com/example/hachi/client/SlashRenderer.java <<'EOF'
           package com.example.hachi.client;
+
           import com.example.hachi.HachiMod;
           import com.mojang.blaze3d.platform.GlStateManager;
           import com.mojang.blaze3d.systems.RenderSystem;
@@ -1034,11 +1225,9 @@ jobs:
           import com.mojang.blaze3d.vertex.PoseStack;
           import com.mojang.blaze3d.vertex.Tesselator;
           import com.mojang.blaze3d.vertex.VertexFormat;
-          import com.mojang.math.Axis;
           import net.minecraft.client.Minecraft;
           import net.minecraft.client.renderer.GameRenderer;
           import net.minecraft.client.multiplayer.ClientLevel;
-          import net.minecraft.util.Mth;
           import net.minecraft.world.entity.Entity;
           import net.minecraft.world.phys.Vec3;
           import net.minecraftforge.api.distmarker.Dist;
@@ -1046,13 +1235,18 @@ jobs:
           import net.minecraftforge.eventbus.api.SubscribeEvent;
           import net.minecraftforge.fml.common.Mod;
           import org.joml.Matrix4f;
+
           import java.util.List;
+
           @Mod.EventBusSubscriber(modid = HachiMod.MODID, value = Dist.CLIENT)
           public final class SlashRenderer {
+
               private static final double CORE_WIDTH = 0.07;
               private static final int SEGMENTS = 12;
+
               private SlashRenderer() {
               }
+
               @SubscribeEvent
               public static void onRenderSky(RenderLevelStageEvent event) {
                   if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) {
@@ -1067,14 +1261,16 @@ jobs:
                       return;
                   }
                   if (level.getGameTime() >= state.endTime()) {
-                      ClientDomain.set(new ClientDomain.State(false, state.center(), 0L, Vec3.ZERO, 0.0F));
+                      ClientDomain.set(new ClientDomain.State(false, state.center(), 0L));
                       return;
                   }
+
                   PoseStack poseStack = event.getPoseStack();
                   Vec3 camera = event.getCamera().getPosition();
                   poseStack.pushPose();
                   poseStack.translate(-camera.x, -camera.y, -camera.z);
                   Matrix4f matrix = poseStack.last().pose();
+
                   RenderSystem.setShader(GameRenderer::getPositionColorShader);
                   RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                   RenderSystem.enableBlend();
@@ -1082,17 +1278,20 @@ jobs:
                   RenderSystem.disableDepthTest();
                   RenderSystem.depthMask(false);
                   RenderSystem.disableCull();
+
                   Tesselator tesselator = Tesselator.getInstance();
                   BufferBuilder buffer = tesselator.getBuilder();
                   buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
                   drawDome(buffer, matrix, state.center(), 24.0, 110, 8, 8, 225);
                   tesselator.end();
+
                   RenderSystem.enableCull();
                   RenderSystem.depthMask(true);
                   RenderSystem.enableDepthTest();
                   RenderSystem.disableBlend();
                   poseStack.popPose();
               }
+
               @SubscribeEvent
               public static void onRenderLevel(RenderLevelStageEvent event) {
                   if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
@@ -1102,57 +1301,51 @@ jobs:
                   if (level == null) {
                       return;
                   }
+
                   List<SlashEffect> effects = SlashEffects.get();
                   long time = level.getGameTime();
                   effects.removeIf(effect -> time >= effect.expireAt());
-                  ClientDomain.State domain = ClientDomain.get();
-                  boolean hasDomain = domain.active() && time < domain.endTime();
-                  if (effects.isEmpty() && !hasDomain) {
+                  if (effects.isEmpty()) {
                       return;
                   }
+
                   PoseStack poseStack = event.getPoseStack();
                   Vec3 camera = event.getCamera().getPosition();
                   poseStack.pushPose();
                   poseStack.translate(-camera.x, -camera.y, -camera.z);
                   Matrix4f matrix = poseStack.last().pose();
+
                   RenderSystem.setShader(GameRenderer::getPositionColorShader);
                   RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                   RenderSystem.enableBlend();
                   RenderSystem.disableCull();
                   RenderSystem.depthMask(false);
                   RenderSystem.disableDepthTest();
+
                   Tesselator tesselator = Tesselator.getInstance();
                   BufferBuilder buffer = tesselator.getBuilder();
-                  if (!effects.isEmpty()) {
-                      RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                              GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE,
-                              GlStateManager.DestFactor.ZERO);
-                      buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-                      drawAll(buffer, matrix, level, effects, camera, time, true);
-                      tesselator.end();
-                      RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                              GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
-                              GlStateManager.DestFactor.ZERO);
-                      buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-                      drawAll(buffer, matrix, level, effects, camera, time, false);
-                      tesselator.end();
-                  }
-                  if (hasDomain) {
-                      RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                              GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
-                              GlStateManager.DestFactor.ZERO);
-                      RenderSystem.enableDepthTest();
-                      buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-                      drawShrine(poseStack, buffer, domain);
-                      tesselator.end();
-                      RenderSystem.disableDepthTest();
-                  }
+
+                  RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                          GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE,
+                          GlStateManager.DestFactor.ZERO);
+                  buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+                  drawAll(buffer, matrix, level, effects, camera, time, true);
+                  tesselator.end();
+
+                  RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                          GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                          GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+                  buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+                  drawAll(buffer, matrix, level, effects, camera, time, false);
+                  tesselator.end();
+
                   RenderSystem.enableCull();
                   RenderSystem.depthMask(true);
                   RenderSystem.enableDepthTest();
                   RenderSystem.disableBlend();
                   poseStack.popPose();
               }
+
               private static void drawAll(BufferBuilder buffer, Matrix4f matrix, ClientLevel level,
                                           List<SlashEffect> effects, Vec3 camera,
                                           long time, boolean additivePass) {
@@ -1169,22 +1362,33 @@ jobs:
                           float width = (float) (CORE_WIDTH * line.widthScale());
                           if (white) {
                               if (additivePass) {
-                                  addLens(buffer, matrix, from, to, camera, width * 6.0, fade * 0.25F, 255, 255, 255);
-                                  addLens(buffer, matrix, from, to, camera, width * 3.2, fade * 0.45F, 255, 255, 255);
-                                  addLens(buffer, matrix, from, to, camera, width * 1.8, fade * 0.75F, 255, 255, 255);
-                                  addLens(buffer, matrix, from, to, camera, width * 1.0, fade, 255, 255, 255);
+                                  addLens(buffer, matrix, from, to, camera,
+                                          width * 6.0, fade * 0.25F, 255, 255, 255);
+                                  addLens(buffer, matrix, from, to, camera,
+                                          width * 3.2, fade * 0.45F, 255, 255, 255);
+                                  addLens(buffer, matrix, from, to, camera,
+                                          width * 1.8, fade * 0.75F, 255, 255, 255);
+                                  addLens(buffer, matrix, from, to, camera,
+                                          width * 1.0, fade, 255, 255, 255);
                               }
                           } else if (additivePass) {
-                              addLens(buffer, matrix, from, to, camera, width * 5.0, fade * 0.30F, 255, 0, 0);
-                              addLens(buffer, matrix, from, to, camera, width * 3.0, fade * 0.50F, 255, 0, 0);
-                              addLens(buffer, matrix, from, to, camera, width * 1.8, fade * 0.80F, 255, 30, 30);
-                              addLens(buffer, matrix, from, to, camera, width * 1.0, fade, 255, 60, 60);
+                              addLens(buffer, matrix, from, to, camera,
+                                      width * 5.0, fade * 0.30F, 255, 0, 0);
+                              addLens(buffer, matrix, from, to, camera,
+                                      width * 3.0, fade * 0.50F, 255, 0, 0);
+                              addLens(buffer, matrix, from, to, camera,
+                                      width * 1.8, fade * 0.80F, 255, 30, 30);
+                              addLens(buffer, matrix, from, to, camera,
+                                      width * 1.0, fade, 255, 60, 60);
                           } else {
-                              addLens(buffer, matrix, from, to, camera, width * 0.55, fade, 0, 0, 0);
+                              addLens(buffer, matrix, from, to, camera,
+                                      width * 0.55, fade, 0, 0, 0);
                           }
                       }
                   }
-          }private static void addLens(BufferBuilder buffer, Matrix4f matrix,
+              }
+
+              private static void addLens(BufferBuilder buffer, Matrix4f matrix,
                                           Vec3 from, Vec3 to, Vec3 camera,
                                           double maxWidth, float alpha,
                                           int r, int g, int b) {
@@ -1193,9 +1397,11 @@ jobs:
                   if (length < 1.0E-4) {
                       return;
                   }
+
                   Vec3 dir = delta.scale(1.0 / length);
                   Vec3 mid = from.add(to).scale(0.5);
                   Vec3 toCam = camera.subtract(mid).normalize();
+
                   Vec3 perp = dir.cross(toCam);
                   if (perp.lengthSqr() < 1.0E-6) {
                       perp = dir.cross(new Vec3(0.0, 1.0, 0.0));
@@ -1204,55 +1410,31 @@ jobs:
                       return;
                   }
                   perp = perp.normalize();
+
                   int a = (int) (alpha * 255.0F);
                   if (a <= 0) {
                       return;
                   }
+
                   for (int i = 0; i < SEGMENTS; i++) {
                       double t0 = (double) i / SEGMENTS;
                       double t1 = (double) (i + 1) / SEGMENTS;
                       double w0 = Math.sin(Math.PI * t0) * maxWidth * 0.5;
                       double w1 = Math.sin(Math.PI * t1) * maxWidth * 0.5;
+
                       Vec3 p0 = from.add(dir.scale(length * t0));
                       Vec3 p1 = from.add(dir.scale(length * t1));
+
                       Vec3 p0a = p0.add(perp.scale(w0));
                       Vec3 p0b = p0.add(perp.scale(-w0));
                       Vec3 p1a = p1.add(perp.scale(w1));
                       Vec3 p1b = p1.add(perp.scale(-w1));
+
                       tri(buffer, matrix, p0a, p1a, p1b, r, g, b, a);
                       tri(buffer, matrix, p0a, p1b, p0b, r, g, b, a);
                   }
               }
-              private static void drawShrine(PoseStack poseStack, BufferBuilder buffer,
-                                             ClientDomain.State domain) {
-                  poseStack.pushPose();
-                  poseStack.translate(domain.shrinePos().x,
-                          domain.shrinePos().y, domain.shrinePos().z);
-                  poseStack.mulPose(Axis.YP.rotationDegrees(-domain.shrineYaw()));
-                  Matrix4f m = poseStack.last().pose();
-                  int stone = 60, stoneG = 55, stoneB = 55;
-                  int wood = 70, woodG = 25, woodB = 20;
-                  int roof = 25, roofG = 12, roofB = 12;
-                  int bone = 225, boneG = 215, boneB = 195;
-                  box(buffer, m, -1.75, 0.0, -1.5, 1.75, 0.3, 1.5, stone, stoneG, stoneB, 255);
-                  box(buffer, m, -1.45, 0.3, -1.2, 1.45, 0.5, 1.2, stone, stoneG, stoneB, 255);
-                  pillar(buffer, m, -1.5, 1.25, wood, woodG, woodB);
-                  pillar(buffer, m, 1.5, 1.25, wood, woodG, woodB);
-                  pillar(buffer, m, -1.5, -1.25, wood, woodG, woodB);
-                  pillar(buffer, m, 1.5, -1.25, wood, woodG, woodB);
-                  box(buffer, m, -1.75, 4.0, -1.5, 1.75, 4.3, 1.5, roof, roofG, roofB, 255);
-                  box(buffer, m, -1.2, 4.3, -1.0, 1.2, 4.6, 1.0, roof, roofG, roofB, 255);
-                  box(buffer, m, -0.35, 4.6, -0.3, 0.35, 5.0, 0.3, roof, roofG, roofB, 255);
-                  box(buffer, m, -1.6, 3.4, 1.2, 1.6, 3.6, 1.3, wood, woodG, woodB, 255);
-                  box(buffer, m, -1.6, 3.4, -1.3, 1.6, 3.6, -1.2, wood, woodG, woodB, 255);
-                  box(buffer, m, -1.3, 3.7, 1.15, -0.9, 4.0, 1.35, bone, boneG, boneB, 255);
-                  box(buffer, m, 0.9, 3.7, 1.15, 1.3, 4.0, 1.35, bone, boneG, boneB, 255);
-                  poseStack.popPose();
-              }
-              private static void pillar(BufferBuilder buffer, Matrix4f m,
-                                         double x, double z, int r, int g, int b) {
-                  box(buffer, m, x - 0.13, 0.5, z - 0.13, x + 0.13, 4.0, z + 0.13, r, g, b, 255);
-              }
+
               private static void box(BufferBuilder buffer, Matrix4f m,
                                       double x0, double y0, double z0,
                                       double x1, double y1, double z1,
@@ -1265,6 +1447,7 @@ jobs:
                   Vec3 p101 = new Vec3(x1, y0, z1);
                   Vec3 p011 = new Vec3(x0, y1, z1);
                   Vec3 p111 = new Vec3(x1, y1, z1);
+
                   quad(buffer, m, p000, p001, p101, p100, r, g, b, a);
                   quad(buffer, m, p010, p110, p111, p011, r, g, b, a);
                   quad(buffer, m, p000, p100, p110, p010, r, g, b, a);
@@ -1272,6 +1455,7 @@ jobs:
                   quad(buffer, m, p000, p010, p011, p001, r, g, b, a);
                   quad(buffer, m, p100, p101, p111, p110, r, g, b, a);
               }
+
               private static void drawDome(BufferBuilder buffer, Matrix4f m, Vec3 center,
                                            double radius, int r, int g, int b, int a) {
                   int rings = 20;
@@ -1291,12 +1475,14 @@ jobs:
                       }
                   }
               }
+
               private static Vec3 sphere(Vec3 center, double radius, double phi, double theta) {
                   return center.add(
                           radius * Math.sin(phi) * Math.cos(theta),
                           radius * Math.cos(phi),
                           radius * Math.sin(phi) * Math.sin(theta));
               }
+
               private static float fade(SlashEffect effect, long time) {
                   long remain = effect.expireAt() - time;
                   if (remain <= 0) {
@@ -1304,6 +1490,7 @@ jobs:
                   }
                   return Math.min(1.0F, remain / (float) SlashEffect.LIFETIME_TICKS);
               }
+
               private static void tri(BufferBuilder buffer, Matrix4f matrix,
                                       Vec3 p1, Vec3 p2, Vec3 p3,
                                       int r, int g, int b, int a) {
@@ -1311,6 +1498,7 @@ jobs:
                   vertex(buffer, matrix, p2, r, g, b, a);
                   vertex(buffer, matrix, p3, r, g, b, a);
               }
+
               private static void quad(BufferBuilder buffer, Matrix4f matrix,
                                        Vec3 a, Vec3 b, Vec3 c, Vec3 d,
                                        int r, int g, int bl, int alpha) {
@@ -1321,12 +1509,14 @@ jobs:
                   vertex(buffer, matrix, c, r, g, bl, alpha);
                   vertex(buffer, matrix, d, r, g, bl, alpha);
               }
+
               private static void vertex(BufferBuilder buffer, Matrix4f matrix, Vec3 pos,
                                          int r, int g, int b, int a) {
                   buffer.vertex(matrix, (float) pos.x, (float) pos.y, (float) pos.z)
                           .color(r, g, b, a)
                           .endVertex();
               }
+
               private static Vec3 resolveBase(ClientLevel level, SlashEffect effect) {
                   Entity entity = level.getEntity(effect.entityId());
                   if (entity != null && entity.isAlive()) {
@@ -1336,10 +1526,13 @@ jobs:
               }
           }
           EOF
+
           gradle build --no-daemon --stacktrace --console=plain
+
           echo '::group::build/libs'
           ls -la build/libs
           echo '::endgroup::'
+
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
