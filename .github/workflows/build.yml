@@ -224,7 +224,8 @@ jobs:
               public static final double DEFLECT_RANGE = 6.0;
 
               private HachiSlash() {
-          }public static void hachiShort(ServerPlayer player) {
+          }
+          public static void hachiShort(ServerPlayer player) {
                   List<Entity> targets = hachiTargets(player);
                   if (targets.isEmpty()) {
                       return;
@@ -378,7 +379,9 @@ jobs:
                       if (effects != null) {
                           send(level, player.position(), effects, EffectPacket.STYLE_KAI);
                       }
-                  }public static void domainTick(LivingEntity living, long now) {
+                  }
+          }
+          public static void domainTick(LivingEntity living, long now) {
                   if (living instanceof Player) {
                       return;
                   }
@@ -519,7 +522,8 @@ jobs:
               }
 
               private HachiDomain() {
-          }public static boolean tryActivate(ServerPlayer player) {
+          }
+          public static boolean tryActivate(ServerPlayer player) {
                   long now = player.serverLevel().getGameTime();
                   UUID id = player.getUUID();
 
@@ -881,7 +885,7 @@ jobs:
               }
           }
           EOF
-          }cat > src/main/java/com/example/hachi/client/HachiClient.java <<'EOF'
+          cat > src/main/java/com/example/hachi/client/HachiClient.java <<'EOF'
           package com.example.hachi.client;
 
           import com.example.hachi.HachiMod;
