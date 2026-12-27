@@ -471,7 +471,8 @@ jobs:
                   context.setPacketHandled(true);
               }
           }
-          EOFcat > src/main/java/com/example/hachi/client/HachiKeys.java <<'EOF'
+          EOF
+          cat > src/main/java/com/example/hachi/client/HachiKeys.java <<'EOF'
           package com.example.hachi.client;
 
           import com.mojang.blaze3d.platform.InputConstants;
